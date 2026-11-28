@@ -86,13 +86,25 @@ filled, and plugins are instantiated after changeLang has run at startup.
 Caveat: changeLang() wipes the table (gettext.lua:162-164), so switching the interface
 language at runtime drops these strings until the next restart.
 --]]
+local supported_languages = {
+    pt = "pt_BR",
+    ru = "ru",
+}
+
 local function loadTranslations(plugin_path)
     if translations_loaded or not plugin_path then return end
     translations_loaded = true
+
     local lang = G_reader_settings:readSetting("language")
-    -- pt_BR is the only catalog shipped; plain "pt" gets it too.
-    if not lang or not lang:match("^pt") then return end
-    local mo = plugin_path .. "/l10n/pt_BR/folderlock.mo"
+    if not lang then return end
+
+    -- Extract the base language (e.g. pt from pt_BR).
+    local base_lang = lang:match("^([a-zA-Z]+)")
+    local catalog = base_lang and supported_languages[base_lang]
+
+    if not catalog then return end
+
+    local mo = plugin_path .. "/l10n/" .. catalog .. "/folderlock.mo"
     if _.loadMO(mo) then
         logger.info("FolderLock: loaded translations from", mo)
     else
